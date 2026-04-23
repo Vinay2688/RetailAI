@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}ML Insights — RetailAI{% endblock %}
+{% block header %}ML Insights{% endblock %}
+
+{% block content %}
+
+<!-- ── CLV section ── -->
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px">
+
+    <!-- CLV bar chart -->
+    <div class="card" style="min-width:0">
+        <div class="card-title">Customer Lifetime Value</div>
+        <div class="card-sub">Top 10 predicted high-value customers</div>
+        <canvas id="clvChart" height="160"></canvas>
+    </div>
+
+    <!-- Segment donut -->
+    <div class="card" style="min-width:0;display:flex;flex-direction:column;align-items:center">
+        <div class="card-title" style="width:100%">CLV Segments</div>
+        <div class="card-sub" style="width:100%">Customer distribution by value tier</div>
+        <canvas id="segmentChart" style="max-width:180px;max-height:180px;margin:8px auto"></canvas>
+    </div>
+</div>
+
+<!-- CLV table -->
+<div class="card" style="padding:0;overflow:hidden;min-width:0">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+        <span style="font-family:var(--font-head);font-size:13px;font-weight:600">Top customers</span>
+        <span style="background:var(--accent-bg);color:var(--accent);font-size:11px;padding:2px 8px;border-radius:20px">CLV ranked</span>
+    </div>
+    <div style="overflow-x:auto;width:100%">
+        <table style="table-layout:fixed;width:100%;min-width:500px">
+            <colgroup>
+                <col style="width:90px">
+                <col style="width:110px">
+                <col style="width:110px">
+                <col style="width:90px">
+                <col style="width:120px">
+                <col style="width:120px">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>HSHD #</th>
+                    <th>Total Spend</th>
+                    <th>Avg Spend</th>
+                    <th>Frequency</th>
+                    <th>Recency (days)</th>
+                    <th>Predicted CLV</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in customers %}
+                <tr>
+                    <td style="font-family:monospace;font-size:12px;color:var(--muted2)">#{{ c.HSHD_NUM }}</td>
+                    <td>${{ "%.2f"|format(c.total_spend) }}</td>
+                    <td>${{ "%.2f"|format(c.avg_spend) }}</td>
+                    <td>{{ c.frequency }}</td>
+                    <td>
+                        <span class="badge {% if c.recency < 30 %}green{% elif c.recency < 90 %}amber{% else %}red{% endif %}">
+                            {{ c.recency }}d
+                        </span>
+                    </td>
+                    <td style="font-weight:600;color:var(--accent)">${{ "%.2f"|format(c.predicted_clv) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ── Churn section ── -->
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:14px">
+
+    <div class="card" style="min-width:0;display:flex;flex-direction:column;align-items:center">
+        <div class="card-title" style="width:100%">Churn prediction</div>
+        <div class="card-sub" style="width:100%">Active vs at-risk customers</div>
+        <canvas id="churnChart" style="max-width:180px;max-height:180px;margin:8px auto"></canvas>
+    </div>
+
+    <div class="card" style="min-width:0">
+        <div class="card-title">What this means</div>
+        <div class="card-sub">Model interpretation guide</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+            <div style="display:flex;gap:12px;padding:12px;background:var(--surface);border-radius:8px;align-items:flex-start">
+                <span style="font-size:16px">🟢</span>
+                <div>
+                    <div style="font-size:13px;font-weight:500;margin-bottom:2px">Active customers</div>
+                    <div style="font-size:12px;color:var(--muted2)">Purchased within 90 days. Continue with standard engagement.</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:12px;padding:12px;background:var(--surface);border-radius:8px;align-items:flex-start">
+                <span style="font-size:16px">🔴</span>
+                <div>
+                    <div style="font-size:13px;font-weight:500;margin-bottom:2px">Churn risk</div>
+                    <div style="font-size:12px;color:var(--muted2)">No purchase in 90+ days. Consider targeted win-back promotions.</div>
+                </div>
+            </div>
+            <div class="insight-box" style="margin-top:4px">
+                💡 Churn labels are derived from recency — customers with &gt;90 day gaps are flagged for proactive retention outreach.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Basket analysis ── -->
+<div class="card" style="min-width:0">
+    <div class="card-title">Basket analysis</div>
+    <div class="card-sub">Most frequently co-purchased product combinations — use for cross-sell placement</div>
+
+    <!-- Chart full width -->
+    <div style="width:100%;margin-top:12px">
+        <canvas id="basketChart" height="220"></canvas>
+    </div>
+
+    <!-- Pair grid below chart -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:16px">
+        {% for pair in pair_names %}
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surface);border-radius:8px;min-width:0">
+            <span style="font-weight:600;color:var(--accent);font-size:12px;flex-shrink:0">{{ loop.index }}</span>
+            <span style="font-size:12px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ pair }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const accent = '#4f8ef7';
+const green  = '#38d9a9';
+const amber  = '#f7c948';
+const red    = '#f87171';
+const purple = '#a78bfa';
+const coral  = '#fb7185';
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11;
+const grid = 'rgba(255,255,255,0.05)';
+
+// CLV bar
+new Chart(document.getElementById('clvChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ labels | tojson }},
+        datasets: [{
+            label: 'Predicted CLV',
+            data: {{ clv_values | tojson }},
+            backgroundColor: accent + 'bb',
+            borderRadius: 5,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: grid }, ticks: { callback: v => '$' + v.toLocaleString() } }
+        }
+    }
+});
+
+// Segment donut
+new Chart(document.getElementById('segmentChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ seg_labels | tojson }},
+        datasets: [{ data: {{ seg_values | tojson }}, backgroundColor: [red, amber, green], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } } }
+});
+
+// Churn donut
+new Chart(document.getElementById('churnChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ churn_labels | tojson }},
+        datasets: [{ data: {{ churn_values | tojson }}, backgroundColor: [green, red], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } } } }
+});
+
+// Basket bar
+new Chart(document.getElementById('basketChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ basket_labels | tojson }},
+        datasets: [{
+            label: 'Co-purchase frequency',
+            data: {{ basket_values | tojson }},
+            backgroundColor: purple + 'bb',
+            borderRadius: 5,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+
+    layout: {
+        padding: {
+            right: 30   // ⭐ gives space so bars don’t touch edge
+        }
+    },
+
+    plugins: {
+        legend: { display: false }
+    },
+
+    scales: {
+        x: {
+            grid: { color: grid },
+            ticks: {
+                padding: 10
+            }
+        },
+
+        y: {
+            grid: { display: false },
+
+            ticks: {
+                padding: 12,          // ⭐ push labels inside
+                mirror: false,        // ⭐ keep labels outside chart
+                autoSkip: false,      // ⭐ show all labels
+                maxRotation: 0,
+                minRotation: 0
+            }
+        }
+    }
+}
+});
+</script>
+{% endblock %}

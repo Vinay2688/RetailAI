@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RetailAI{% endblock %}
+{% block header %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- KPI row -->
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Spend</div>
+        <div class="kpi-value">${{ "{:,.0f}".format(total_spend) }}</div>
+        <span class="kpi-badge badge-up">↑ vs last period</span>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Customers</div>
+        <div class="kpi-value">{{ "{:,}".format(total_customers) }}</div>
+        <span class="kpi-badge badge-info">Unique households</span>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Transactions</div>
+        <div class="kpi-value">{{ "{:,}".format(total_transactions) }}</div>
+        <span class="kpi-badge badge-up">↑ basket count</span>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Products</div>
+        <div class="kpi-value">{{ "{:,}".format(total_products) }}</div>
+        <span class="kpi-badge badge-warn">SKUs tracked</span>
+    </div>
+</div>
+
+<!-- Insight -->
+<div class="insight-box">
+    💡 Spending trend reflects customer engagement over time. Repeat purchases indicate loyalty behaviour and help optimise inventory and promotions.
+</div>
+
+<!-- Charts row -->
+<div class="charts-grid">
+    <!-- Line chart -->
+    <div class="card">
+        <div class="card-title">Spending trend</div>
+        <div class="card-sub">Daily total spend over time</div>
+        <canvas id="lineChart" height="130"></canvas>
+    </div>
+
+    <!-- Categories -->
+    <div class="card">
+        <div class="card-title">Top categories</div>
+        <div class="card-sub">By transaction volume</div>
+        <div id="catBars"></div>
+    </div>
+</div>
+
+<!-- Bottom row -->
+<div class="charts-grid">
+    <!-- Bar chart -->
+    <div class="card">
+        <div class="card-title">Top products by spend</div>
+        <div class="card-sub">Highest revenue-generating SKUs</div>
+        <canvas id="barChart" height="130"></canvas>
+    </div>
+
+    <!-- Pie chart -->
+    <div class="card" style="display:flex;flex-direction:column;align-items:center">
+        <div class="card-title" style="width:100%">Category distribution</div>
+        <div class="card-sub" style="width:100%">Spend share across top categories</div>
+        <canvas id="pieChart" style="max-width:220px;max-height:220px"></canvas>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const accent  = '#4f8ef7';
+const green   = '#38d9a9';
+const amber   = '#f7c948';
+const red     = '#f87171';
+const purple  = '#a78bfa';
+const coral   = '#fb7185';
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 11;
+
+const gridColor = 'rgba(255,255,255,0.05)';
+
+// Line chart
+new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+        labels: {{ dates | tojson }},
+        datasets: [{
+            label: 'Spend',
+            data: {{ values | tojson }},
+            borderColor: accent,
+            backgroundColor: 'rgba(79,142,247,0.08)',
+            borderWidth: 2,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { color: gridColor }, ticks: { maxTicksLimit: 8 } },
+            y: { grid: { color: gridColor }, ticks: { callback: v => '$' + v.toLocaleString() } }
+        }
+    }
+});
+
+// Bar chart
+new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+        labels: {{ product_labels | tojson }},
+        datasets: [{
+            label: 'Spend',
+            data: {{ product_values | tojson }},
+            backgroundColor: accent + 'bb',
+            borderRadius: 5,
+            borderSkipped: false,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { grid: { display: false } },
+            y: { grid: { color: gridColor }, ticks: { callback: v => '$' + v.toLocaleString() } }
+        }
+    }
+});
+
+// Pie chart
+new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+        labels: {{ categories | tojson }},
+        datasets: [{
+            data: {{ category_values | tojson }},
+            backgroundColor: [accent, green, amber, red, purple],
+            borderWidth: 0,
+            hoverOffset: 4,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12 } } },
+        cutout: '62%',
+    }
+});
+
+// Category progress bars
+const cats  = {{ categories | tojson }};
+const cVals = {{ category_values | tojson }};
+const colors = [accent, green, amber, red, purple];
+const maxV = Math.max(...cVals);
+const container = document.getElementById('catBars');
+cats.forEach((c, i) => {
+    const pct = Math.round((cVals[i] / maxV) * 100);
+    container.innerHTML += `
+    <div class="progress-row">
+        <div class="progress-meta">
+            <span>${c}</span><span>${cVals[i].toLocaleString()}</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" style="width:${pct}%;background:${colors[i%colors.length]}"></div>
+        </div>
+    </div>`;
+});
+</script>
+{% endblock %}

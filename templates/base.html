@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}RetailAI{% endblock %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">Retail<span>AI</span></div>
+
+        <span class="nav-section">Main</span>
+
+        <a href="/dashboard" class="nav-item {% if request.path == '/dashboard' %}active{% endif %}">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="1" y="1" width="6" height="6" rx="1.5"/>
+                <rect x="9" y="1" width="6" height="6" rx="1.5"/>
+                <rect x="1" y="9" width="6" height="6" rx="1.5"/>
+                <rect x="9" y="9" width="6" height="6" rx="1.5"/>
+            </svg>
+            Dashboard
+        </a>
+
+        <a href="/search" class="nav-item {% if request.path == '/search' %}active{% endif %}">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="6.5" cy="6.5" r="4.5"/>
+                <path d="M12 12l-2.5-2.5" stroke-linecap="round"/>
+            </svg>
+            Search
+        </a>
+
+        <a href="/upload" class="nav-item {% if request.path == '/upload' %}active{% endif %}">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M8 10V3M5 6l3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 13h12" stroke-linecap="round"/>
+            </svg>
+            Upload
+        </a>
+
+        <span class="nav-section">Analytics</span>
+
+        <a href="/ml" class="nav-item {% if request.path == '/ml' %}active{% endif %}">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="4" cy="8" r="2"/>
+                <circle cx="12" cy="4" r="2"/>
+                <circle cx="12" cy="12" r="2"/>
+                <path d="M6 7.5l4-2.5M6 8.5l4 2.5" stroke-linecap="round"/>
+            </svg>
+            ML Insights
+        </a>
+
+        <div class="sidebar-footer">
+            <div class="theme-row">
+                <span class="theme-label">Light mode</span>
+                <label class="switch">
+                    <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ── Main ── -->
+    <div class="main">
+
+        <!-- Topbar -->
+        <div class="topbar">
+            <span class="topbar-title">{% block header %}{% endblock %}</span>
+            <div class="topbar-right">
+                <div class="avatar">VM</div>
+            </div>
+        </div>
+
+        <!-- Page content -->
+        <div class="page">
+            {% block content %}{% endblock %}
+        </div>
+
+    </div>
+</div>
+
+<script>
+function toggleTheme() {
+    document.body.classList.toggle('light-mode');
+    localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+}
+// Restore saved theme
+if (localStorage.getItem('theme') === 'light') {
+    document.body.classList.add('light-mode');
+    document.getElementById('themeToggle').checked = true;
+}
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

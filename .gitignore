@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+
+# Environment / secrets
+.env
+*.env
+
+# Azure
+.azure/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data & docs
+*.csv
+*.pdf

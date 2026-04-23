@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Upload — RetailAI{% endblock %}
+{% block header %}Upload Dataset{% endblock %}
+
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start">
+
+    <!-- Upload card -->
+    <div class="card">
+        <div class="card-title">Upload CSV file</div>
+        <div class="card-sub">Accepted format: transactions CSV with headers</div>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+
+            <!-- Drop zone -->
+            <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+                <div class="dropzone-icon">📂</div>
+                <div class="dropzone-title">Drop your file here</div>
+                <div class="dropzone-sub">or click to browse — CSV only</div>
+                <div id="fileName" style="margin-top:12px;font-size:12px;color:var(--accent);display:none"></div>
+            </div>
+
+            <input type="file" name="file" id="fileInput" accept=".csv" style="display:none" onchange="showFile(this)">
+
+            <button class="btn btn-primary" type="submit" style="width:100%;margin-top:16px;justify-content:center">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M8 10V3M5 6l3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M2 13h12" stroke-linecap="round"/>
+                </svg>
+                Upload file
+            </button>
+        </form>
+    </div>
+
+    <!-- Requirements card -->
+    <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+            <div class="card-title">Expected columns</div>
+            <div class="card-sub">Your CSV must include these headers</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+                {% for col, desc in [
+                    ('HSHD_NUM',    'Household identifier'),
+                    ('BASKET_NUM',  'Transaction basket ID'),
+                    ('DATE',        'Purchase date (YYYY-MM-DD)'),
+                    ('PRODUCT_NUM', 'Product SKU number')
+                ] %}
+                <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border-radius:8px">
+                    <code style="font-size:12px;color:var(--accent);background:var(--accent-bg);padding:2px 8px;border-radius:5px">{{ col }}</code>
+                    <span style="font-size:12px;color:var(--muted2)">{{ desc }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="insight-box">
+            ℹ️ After upload, the dashboard cache is cleared automatically so your new data is reflected immediately.
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showFile(input) {
+    if (input.files.length) {
+        const el = document.getElementById('fileName');
+        el.textContent = '✓ ' + input.files[0].name;
+        el.style.display = 'block';
+        document.getElementById('dropzone').style.borderColor = 'var(--accent)';
+    }
+}
+
+// Drag & drop support
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.background = 'var(--accent-bg)'; });
+dz.addEventListener('dragleave', () => { dz.style.background = ''; });
+dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.style.background = '';
+    const dt = new DataTransfer();
+    dt.items.add(e.dataTransfer.files[0]);
+    const fi = document.getElementById('fileInput');
+    fi.files = dt.files;
+    showFile(fi);
+});
+</script>
+{% endblock %}

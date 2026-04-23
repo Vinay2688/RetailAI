@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Search — RetailAI{% endblock %}
+{% block header %}Search{% endblock %}
+
+{% block content %}
+
+<!-- Search form card -->
+<div class="card">
+    <div class="card-title">Household lookup</div>
+    <div class="card-sub">Search transactions by household ID and optional date range</div>
+
+    <form method="POST" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+        <div style="flex:1;min-width:180px">
+            <label class="form-label">Household ID</label>
+            <input
+                list="hshd_list"
+                name="hshd_num"
+                class="form-input"
+                placeholder="e.g. 1234"
+                required
+                value="{{ request.form.get('hshd_num', '') }}"
+            >
+            <datalist id="hshd_list">
+                {% for id in hshd_list %}
+                    <option value="{{ id }}">
+                {% endfor %}
+            </datalist>
+        </div>
+
+        <div style="flex:1;min-width:150px">
+            <label class="form-label">From date</label>
+            <input type="date" name="start_date" class="form-input" value="{{ request.form.get('start_date', '') }}">
+        </div>
+
+        <div style="flex:1;min-width:150px">
+            <label class="form-label">To date</label>
+            <input type="date" name="end_date" class="form-input" value="{{ request.form.get('end_date', '') }}">
+        </div>
+
+        <div>
+            <button class="btn btn-primary" type="submit">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="6.5" cy="6.5" r="4.5"/>
+                    <path d="M12 12l-2.5-2.5" stroke-linecap="round"/>
+                </svg>
+                Search
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Results -->
+{% if data and data|length > 0 %}
+<div class="card" style="padding:0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)">
+        <div>
+            <span style="font-family:var(--font-head);font-size:13px;font-weight:600;color:var(--text)">Results</span>
+            <span style="margin-left:10px;background:var(--accent-bg);color:var(--accent);font-size:11px;padding:2px 8px;border-radius:20px">{{ data|length }} rows</span>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>HSHD #</th>
+                    <th>Basket #</th>
+                    <th>Date</th>
+                    <th>Product #</th>
+                    <th>Department</th>
+                    <th>Commodity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                <tr>
+                    <td style="font-family:monospace;font-size:12px;color:var(--muted2)">{{ row.HSHD_NUM }}</td>
+                    <td>{{ row.BASKET_NUM }}</td>
+                    <td style="color:var(--muted2);font-size:12px">{{ row.DATE }}</td>
+                    <td style="font-family:monospace;font-size:12px;color:var(--muted2)">#{{ row.PRODUCT_NUM }}</td>
+                    <td><span class="badge blue">{{ row.DEPARTMENT }}</span></td>
+                    <td>{{ row.COMMODITY }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% elif request.method == 'POST' %}
+<div class="card" style="text-align:center;padding:48px">
+    <div style="font-size:28px;margin-bottom:12px">🔍</div>
+    <div style="font-family:var(--font-head);font-size:15px;font-weight:600;margin-bottom:6px">No results found</div>
+    <div style="font-size:13px;color:var(--muted)">Try a different household ID or date range</div>
+</div>
+{% endif %}
+
+{% endblock %}
